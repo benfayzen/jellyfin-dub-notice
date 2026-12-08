@@ -311,6 +311,56 @@ public static class LanguageNormalizer
         ["zho"] = "Chinese"
     };
 
+    private static readonly Dictionary<string, string> GermanDisplayNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ara"] = "Arabisch",
+        ["bod"] = "Tibetisch",
+        ["bul"] = "Bulgarisch",
+        ["ces"] = "Tschechisch",
+        ["cym"] = "Walisisch",
+        ["dan"] = "Dänisch",
+        ["deu"] = "Deutsch",
+        ["ell"] = "Griechisch",
+        ["eng"] = "Englisch",
+        ["eus"] = "Baskisch",
+        ["fas"] = "Persisch",
+        ["fin"] = "Finnisch",
+        ["fra"] = "Französisch",
+        ["heb"] = "Hebräisch",
+        ["hin"] = "Hindi",
+        ["hrv"] = "Kroatisch",
+        ["hun"] = "Ungarisch",
+        ["hye"] = "Armenisch",
+        ["ind"] = "Indonesisch",
+        ["isl"] = "Isländisch",
+        ["ita"] = "Italienisch",
+        ["jpn"] = "Japanisch",
+        ["kat"] = "Georgisch",
+        ["kor"] = "Koreanisch",
+        ["lat"] = "Latein",
+        ["mkd"] = "Mazedonisch",
+        ["mri"] = "Maori",
+        ["msa"] = "Malaiisch",
+        ["mya"] = "Birmanisch",
+        ["nld"] = "Niederländisch",
+        ["nor"] = "Norwegisch",
+        ["pol"] = "Polnisch",
+        ["por"] = "Portugiesisch",
+        ["ron"] = "Rumänisch",
+        ["rus"] = "Russisch",
+        ["slk"] = "Slowakisch",
+        ["slv"] = "Slowenisch",
+        ["spa"] = "Spanisch",
+        ["sqi"] = "Albanisch",
+        ["srp"] = "Serbisch",
+        ["swe"] = "Schwedisch",
+        ["tha"] = "Thailändisch",
+        ["tur"] = "Türkisch",
+        ["ukr"] = "Ukrainisch",
+        ["vie"] = "Vietnamesisch",
+        ["zho"] = "Chinesisch"
+    };
+
     private static readonly Lazy<Dictionary<string, CultureInfo>> CultureLookup = new(BuildCultureLookup);
 
     private static Dictionary<string, CultureInfo> BuildCultureLookup()
@@ -481,5 +531,30 @@ public static class LanguageNormalizer
         }
 
         return canonicalCode.ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Returns a human-readable display name for a canonical language code localized for <paramref name="overlayLanguage"/>.
+    /// </summary>
+    public static string GetDisplayName(string canonicalCode, string? overlayLanguage)
+    {
+        var isGerman = !string.IsNullOrWhiteSpace(overlayLanguage) &&
+            (string.Equals(overlayLanguage.Trim(), "German", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(overlayLanguage.Trim(), "de", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(overlayLanguage.Trim(), "deu", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(overlayLanguage.Trim(), "ger", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(overlayLanguage.Trim(), "deutsch", StringComparison.OrdinalIgnoreCase));
+
+        if (string.IsNullOrWhiteSpace(canonicalCode))
+        {
+            return isGerman ? "Unbekannt" : "Unknown";
+        }
+
+        if (isGerman && GermanDisplayNames.TryGetValue(canonicalCode, out var germanName))
+        {
+            return germanName;
+        }
+
+        return GetDisplayName(canonicalCode);
     }
 }

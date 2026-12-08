@@ -77,8 +77,11 @@ public class DubCheckEvaluatorTests
         Assert.Equal("deu", result.CurrentLanguageCode);
         Assert.Equal("German", result.CurrentLanguageName);
         Assert.Equal("S01E15", result.NextEpisodeCode);
-        Assert.Equal("Ja ich möchte weiter, schauen", result.ContinueButtonText);
-        Assert.Equal("Nein, danke", result.DeclineButtonText);
+        Assert.Equal("Auto", result.OverlayLanguage);
+        Assert.Equal("Dub Language Unavailable", result.NoticeTitle);
+        Assert.Equal("Yes, continue watching", result.ContinueButtonText);
+        Assert.Equal("No, thanks", result.DeclineButtonText);
+        Assert.Contains("The next episode (S01E15 - Sub Only Episode) is not available in German. Available audio languages: Japanese, English.", result.NoticeMessage);
         Assert.Equal(2, result.AvailableLanguages.Count);
         Assert.Contains(result.AvailableLanguages, l => l.Code == "jpn");
         Assert.Contains(result.AvailableLanguages, l => l.Code == "eng");
@@ -139,5 +142,99 @@ public class DubCheckEvaluatorTests
 
         Assert.False(result.ShouldNotify);
         Assert.Equal("disabled", result.Reason);
+    }
+
+    [Fact]
+    public void Evaluate_UsesGermanStringsAndLocalizedLanguageNamesWhenOverlayLanguageIsGerman()
+    {
+        var current = MakeEpisode(
+            1,
+            14,
+            "Previous Episode",
+            new AudioTrackInfo(1, "ger", "German", null, true));
+
+        var next = MakeEpisode(
+            1,
+            15,
+            "Sub Only Episode",
+            new AudioTrackInfo(1, "jpn", "Japanese", null, true),
+            new AudioTrackInfo(2, "eng", "English", null, false));
+
+        var config = new PluginConfiguration { OverlayLanguage = "German" };
+        var result = DubCheckEvaluator.Evaluate(current, next, activeAudioStreamIndex: 1, null, config);
+
+        Assert.True(result.ShouldNotify);
+        Assert.Equal("German", result.OverlayLanguage);
+        Assert.Equal("Synchronisation nicht verfügbar", result.NoticeTitle);
+        Assert.Equal("Ja, ich möchte weiterschauen", result.ContinueButtonText);
+        Assert.Equal("Nein, danke", result.DeclineButtonText);
+        Assert.Equal(
+            "Die nächste Folge (S01E15 - Sub Only Episode) ist nicht auf Deutsch verfügbar. Verfügbare Audiosprachen: Japanisch, Englisch. Möchtest du trotzdem weiterschauen?",
+            result.NoticeMessage);
+    }
+
+    [Fact]
+    public void Evaluate_UsesEnglishStringsWhenOverlayLanguageIsEnglish()
+    {
+        var current = MakeEpisode(
+            1,
+            14,
+            "Previous Episode",
+            new AudioTrackInfo(1, "ger", "German", null, true));
+
+        var next = MakeEpisode(
+            1,
+            15,
+            "Sub Only Episode",
+            new AudioTrackInfo(1, "jpn", "Japanese", null, true));
+
+        var config = new PluginConfiguration { OverlayLanguage = "English" };
+        var result = DubCheckEvaluator.Evaluate(current, next, activeAudioStreamIndex: 1, null, config);
+
+        Assert.True(result.ShouldNotify);
+        Assert.Equal("English", result.OverlayLanguage);
+        Assert.Equal("Dub Language Unavailable", result.NoticeTitle);
+        Assert.Equal("Yes, continue watching", result.ContinueButtonText);
+        Assert.Equal("No, thanks", result.DeclineButtonText);
+    }
+
+    [Fact]
+    public void Evaluate_PreservesCustomOverridesWhileTreatingAutoAsDefault()
+    {
+        var current = MakeEpisode(1, 1, "Ep 1", new AudioTrackInfo(1, "deu", "German", null, true));
+        var next = MakeEpisode(1, 2, "Ep 2", new AudioTrackInfo(1, "jpn", "Japanese", null, true));
+
+        var config = new PluginConfiguration
+        {
+            OverlayLanguage = "German",
+            NoticeTitle = "Custom Title",
+            NoticeMessageTemplate = "Auto",
+            ContinueButtonText = "Continue!",
+            DeclineButtonText = string.Empty
+        };
+
+        var result = DubCheckEvaluator.Evaluate(current, next, activeAudioStreamIndex: 1, null, config);
+
+        Assert.Equal("Custom Title", result.NoticeTitle);
+        Assert.Equal(string.Empty, result.NoticeMessageTemplate);
+        Assert.Contains("Die nächste Folge", result.NoticeMessage);
+        Assert.Equal("Continue!", result.ContinueButtonText);
+        Assert.Equal("Nein, danke", result.DeclineButtonText);
+    }
+
+    [Theory]
+    [InlineData(null, "Auto")]
+    [InlineData("", "Auto")]
+    [InlineData("auto", "Auto")]
+    [InlineData("German", "German")]
+    [InlineData("de", "German")]
+    [InlineData("deu", "German")]
+    [InlineData("Deutsch", "German")]
+    [InlineData("English", "English")]
+    [InlineData("en", "English")]
+    [InlineData("unknown", "Auto")]
+    public void NormalizeOverlayLanguage_ReturnsExpectedMode(string? input, string expected)
+    {
+        Assert.Equal(expected, DubCheckEvaluator.NormalizeOverlayLanguage(input));
     }
 }

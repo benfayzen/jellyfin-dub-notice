@@ -55,4 +55,16 @@ public class LanguageNormalizerTests
     {
         Assert.Equal(expected, LanguageNormalizer.GetDisplayName(code));
     }
+
+    [Theory]
+    [InlineData("deu", "Deutsch")]
+    [InlineData("eng", "Englisch")]
+    [InlineData("jpn", "Japanisch")]
+    [InlineData("fra", "Französisch")]
+    [InlineData("spa", "Spanisch")]
+    [InlineData("ita", "Italienisch")]
+    public void GetDisplayName_WithGermanOverlay_ReturnsExpectedGermanName(string code, string expected)
+    {
+        Assert.Equal(expected, LanguageNormalizer.GetDisplayName(code, "German"));
+    }
 }

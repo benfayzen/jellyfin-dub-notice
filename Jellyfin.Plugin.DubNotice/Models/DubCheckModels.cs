@@ -82,9 +82,13 @@ public sealed class DubCheckResult
 
     public IReadOnlyList<LanguageInfo> AvailableLanguages { get; init; } = Array.Empty<LanguageInfo>();
 
+    public string OverlayLanguage { get; init; } = "Auto";
+
     public string NoticeTitle { get; init; } = string.Empty;
 
     public string NoticeMessage { get; init; } = string.Empty;
+
+    public string NoticeMessageTemplate { get; init; } = string.Empty;
 
     public string ContinueButtonText { get; init; } = string.Empty;
 
@@ -122,11 +126,15 @@ public sealed class ClientConfigDto
 
     public int TriggerSecondsBeforeEnd { get; init; }
 
+    public string OverlayLanguage { get; init; } = "Auto";
+
     public string ContinueButtonText { get; init; } = string.Empty;
 
     public string DeclineButtonText { get; init; } = string.Empty;
 
     public string NoticeTitle { get; init; } = string.Empty;
+
+    public string NoticeMessageTemplate { get; init; } = string.Empty;
 
     public bool EnableDebugLogging { get; init; }
 }

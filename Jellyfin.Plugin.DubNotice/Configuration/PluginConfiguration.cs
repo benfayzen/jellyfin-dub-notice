@@ -38,26 +38,34 @@ public class PluginConfiguration : BasePluginConfiguration
     public int TriggerSecondsBeforeEnd { get; set; } = 15;
 
     /// <summary>
-    /// Gets or sets the label of the button that continues playback to the next episode.
+    /// Gets or sets the overlay language mode (<c>Auto</c>, <c>English</c>, or <c>German</c>).
     /// </summary>
-    public string ContinueButtonText { get; set; } = "Ja ich möchte weiter, schauen";
+    public string OverlayLanguage { get; set; } = "Auto";
+
+    /// <summary>
+    /// Gets or sets the label of the button that continues playback to the next episode.
+    /// Leave empty or set to <c>Auto</c> to use localized defaults based on <see cref="OverlayLanguage"/>.
+    /// </summary>
+    public string ContinueButtonText { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the label of the button that stops playback and navigates to the series page.
+    /// Leave empty or set to <c>Auto</c> to use localized defaults based on <see cref="OverlayLanguage"/>.
     /// </summary>
-    public string DeclineButtonText { get; set; } = "Nein, danke";
+    public string DeclineButtonText { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the heading displayed in the dub notice overlay.
+    /// Leave empty or set to <c>Auto</c> to use localized defaults based on <see cref="OverlayLanguage"/>.
     /// </summary>
-    public string NoticeTitle { get; set; } = "Dub Language Unavailable";
+    public string NoticeTitle { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the message template displayed in the dub notice overlay.
     /// Supported placeholders: {seriesName}, {nextEpisode}, {currentLanguage}, {availableLanguages}.
+    /// Leave empty or set to <c>Auto</c> to use localized defaults based on <see cref="OverlayLanguage"/>.
     /// </summary>
-    public string NoticeMessageTemplate { get; set; } =
-        "The next episode ({nextEpisode}) is not available in {currentLanguage}. Available audio languages: {availableLanguages}. Do you want to continue watching anyway?";
+    public string NoticeMessageTemplate { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets a comma-separated list of language codes to ignore (for example: und, zxx, mul, qaa).

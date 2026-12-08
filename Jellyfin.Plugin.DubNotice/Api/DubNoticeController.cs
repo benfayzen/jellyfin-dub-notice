@@ -93,9 +93,11 @@ public class DubNoticeController : ControllerBase
             InterceptUpNextDialog = config.InterceptUpNextDialog,
             ShowAvailableLanguages = config.ShowAvailableLanguages,
             TriggerSecondsBeforeEnd = Math.Clamp(config.TriggerSecondsBeforeEnd, 3, 300),
+            OverlayLanguage = DubCheckEvaluator.NormalizeOverlayLanguage(config.OverlayLanguage),
             ContinueButtonText = config.ContinueButtonText,
             DeclineButtonText = config.DeclineButtonText,
             NoticeTitle = config.NoticeTitle,
+            NoticeMessageTemplate = config.NoticeMessageTemplate,
             EnableDebugLogging = config.EnableDebugLogging
         });
     }

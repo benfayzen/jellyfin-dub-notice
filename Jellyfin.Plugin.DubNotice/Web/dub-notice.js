@@ -15,8 +15,148 @@
     const TICKS_PER_SECOND = 10000000;
     const originalFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
 
+    const LOCALE_STRINGS = {
+        en: {
+            eyebrowFallback: 'Next Episode',
+            title: 'Dub Language Unavailable',
+            upNextLabel: 'Up Next:',
+            messageTemplate: 'The next episode ({nextEpisode}) is not available in {currentLanguage}. Available audio languages: {availableLanguages}. Do you want to continue watching anyway?',
+            missingBadge: 'Missing: {language}',
+            continueButton: 'Yes, continue watching',
+            declineButton: 'No, thanks',
+            unknownLanguage: 'Unknown'
+        },
+        de: {
+            eyebrowFallback: 'Nächste Folge',
+            title: 'Synchronisation nicht verfügbar',
+            upNextLabel: 'Nächste Folge:',
+            messageTemplate: 'Die nächste Folge ({nextEpisode}) ist nicht auf {currentLanguage} verfügbar. Verfügbare Audiosprachen: {availableLanguages}. Möchtest du trotzdem weiterschauen?',
+            missingBadge: 'Fehlt: {language}',
+            continueButton: 'Ja, ich möchte weiterschauen',
+            declineButton: 'Nein, danke',
+            unknownLanguage: 'Unbekannt'
+        }
+    };
+
+    const BUILTIN_DEFAULTS = {
+        title: new Set([
+            LOCALE_STRINGS.en.title,
+            LOCALE_STRINGS.de.title
+        ]),
+        messageTemplate: new Set([
+            LOCALE_STRINGS.en.messageTemplate,
+            LOCALE_STRINGS.de.messageTemplate
+        ]),
+        continueButton: new Set([
+            LOCALE_STRINGS.en.continueButton,
+            LOCALE_STRINGS.de.continueButton,
+            'Ja ich möchte weiter, schauen'
+        ]),
+        declineButton: new Set([
+            LOCALE_STRINGS.en.declineButton,
+            LOCALE_STRINGS.de.declineButton
+        ])
+    };
+
+    const GERMAN_LANGUAGE_NAMES = {
+        ara: 'Arabisch',
+        arabic: 'Arabisch',
+        bod: 'Tibetisch',
+        tibetan: 'Tibetisch',
+        bul: 'Bulgarisch',
+        bulgarian: 'Bulgarisch',
+        ces: 'Tschechisch',
+        czech: 'Tschechisch',
+        cym: 'Walisisch',
+        welsh: 'Walisisch',
+        dan: 'Dänisch',
+        danish: 'Dänisch',
+        deu: 'Deutsch',
+        german: 'Deutsch',
+        ell: 'Griechisch',
+        greek: 'Griechisch',
+        eng: 'Englisch',
+        english: 'Englisch',
+        eus: 'Baskisch',
+        basque: 'Baskisch',
+        fas: 'Persisch',
+        persian: 'Persisch',
+        fin: 'Finnisch',
+        finnish: 'Finnisch',
+        fra: 'Französisch',
+        french: 'Französisch',
+        heb: 'Hebräisch',
+        hebrew: 'Hebräisch',
+        hin: 'Hindi',
+        hindi: 'Hindi',
+        hrv: 'Kroatisch',
+        croatian: 'Kroatisch',
+        hun: 'Ungarisch',
+        hungarian: 'Ungarisch',
+        hye: 'Armenisch',
+        armenian: 'Armenisch',
+        ind: 'Indonesisch',
+        indonesian: 'Indonesisch',
+        isl: 'Isländisch',
+        icelandic: 'Isländisch',
+        ita: 'Italienisch',
+        italian: 'Italienisch',
+        jpn: 'Japanisch',
+        japanese: 'Japanisch',
+        kat: 'Georgisch',
+        georgian: 'Georgisch',
+        kor: 'Koreanisch',
+        korean: 'Koreanisch',
+        lat: 'Latein',
+        latin: 'Latein',
+        mkd: 'Mazedonisch',
+        macedonian: 'Mazedonisch',
+        mri: 'Maori',
+        maori: 'Maori',
+        msa: 'Malaiisch',
+        malay: 'Malaiisch',
+        mya: 'Birmanisch',
+        burmese: 'Birmanisch',
+        nld: 'Niederländisch',
+        dutch: 'Niederländisch',
+        nor: 'Norwegisch',
+        norwegian: 'Norwegisch',
+        pol: 'Polnisch',
+        polish: 'Polnisch',
+        por: 'Portugiesisch',
+        portuguese: 'Portugiesisch',
+        ron: 'Rumänisch',
+        romanian: 'Rumänisch',
+        rus: 'Russisch',
+        russian: 'Russisch',
+        slk: 'Slowakisch',
+        slovak: 'Slowakisch',
+        slv: 'Slowenisch',
+        slovenian: 'Slowenisch',
+        spa: 'Spanisch',
+        spanish: 'Spanisch',
+        sqi: 'Albanisch',
+        albanian: 'Albanisch',
+        srp: 'Serbisch',
+        serbian: 'Serbisch',
+        swe: 'Schwedisch',
+        swedish: 'Schwedisch',
+        tha: 'Thailändisch',
+        thai: 'Thailändisch',
+        tur: 'Türkisch',
+        turkish: 'Türkisch',
+        ukr: 'Ukrainisch',
+        ukrainian: 'Ukrainisch',
+        vie: 'Vietnamesisch',
+        vietnamese: 'Vietnamesisch',
+        zho: 'Chinesisch',
+        chinese: 'Chinesisch'
+    };
+
+    const UP_NEXT_SELECTORS = '.upNextContainer, .upNextDialog, .upNextDialog-buttons, .upNextDialog-start, .upNextContainer .btnStartNow, .upNextDialog .btnStartNow';
+
     const state = {
-        config: { EnableDebugLogging: false },
+        config: { EnableDebugLogging: false, OverlayLanguage: 'Auto', overlayLanguage: 'Auto' },
         configLoaded: false,
         configLoadPromise: null,
         lastThresholdLogAt: 0,
@@ -36,6 +176,7 @@
         dismissedKeys: new Set(),
         overlayEl: null,
         isOverlayOpen: false,
+        bypassClickInterception: false,
         sessionSyncInFlight: false,
         lastSessionSyncAt: 0
     };
@@ -140,9 +281,12 @@
                             ? cfg.EnableDebugLogging
                             : cfg.enableDebugLogging
                     );
+                    const overlayLanguage = pickProp(cfg, 'overlayLanguage', 'OverlayLanguage') || 'Auto';
                     state.config = Object.assign({}, cfg, {
                         EnableDebugLogging: enableDebug,
-                        enableDebugLogging: enableDebug
+                        enableDebugLogging: enableDebug,
+                        OverlayLanguage: overlayLanguage,
+                        overlayLanguage: overlayLanguage
                     });
                     state.configLoaded = true;
                     logDebug('Loaded config', state.config);
@@ -199,14 +343,109 @@
             nextSeasonNumber: pickProp(raw, 'nextSeasonNumber', 'NextSeasonNumber') ?? null,
             nextEpisodeNumber: pickProp(raw, 'nextEpisodeNumber', 'NextEpisodeNumber') ?? null,
             availableLanguages,
+            overlayLanguage: pickProp(raw, 'overlayLanguage', 'OverlayLanguage') || 'Auto',
             noticeTitle: pickProp(raw, 'noticeTitle', 'NoticeTitle') || '',
             noticeMessage: pickProp(raw, 'noticeMessage', 'NoticeMessage') || '',
+            noticeMessageTemplate: pickProp(raw, 'noticeMessageTemplate', 'NoticeMessageTemplate') || '',
             continueButtonText: pickProp(raw, 'continueButtonText', 'ContinueButtonText') || '',
             declineButtonText: pickProp(raw, 'declineButtonText', 'DeclineButtonText') || '',
             triggerSecondsBeforeEnd,
             interceptUpNextDialog: Boolean(pickProp(raw, 'interceptUpNextDialog', 'InterceptUpNextDialog')),
             showAvailableLanguages: Boolean(pickProp(raw, 'showAvailableLanguages', 'ShowAvailableLanguages'))
         };
+    }
+
+    function detectAutoLocale() {
+        const candidates = [];
+        try {
+            if (window.Globalize && typeof window.Globalize.getCurrentCulture === 'function') {
+                candidates.push(window.Globalize.getCurrentCulture());
+            }
+        } catch (_err) {
+            // Ignore Globalize errors.
+        }
+        if (document.documentElement && document.documentElement.lang) {
+            candidates.push(document.documentElement.lang);
+        }
+        if (typeof navigator !== 'undefined') {
+            if (navigator.language) {
+                candidates.push(navigator.language);
+            }
+            if (Array.isArray(navigator.languages) && navigator.languages.length > 0) {
+                candidates.push(navigator.languages[0]);
+            }
+        }
+
+        for (const candidate of candidates) {
+            if (typeof candidate === 'string' && candidate.trim()) {
+                return candidate.trim().toLowerCase().startsWith('de') ? 'de' : 'en';
+            }
+        }
+        return 'en';
+    }
+
+    function resolveOverlayLocale(result) {
+        const configured = (result && result.overlayLanguage) ||
+            (state.config && (state.config.overlayLanguage || state.config.OverlayLanguage)) ||
+            'Auto';
+        const lower = String(configured).trim().toLowerCase();
+        if (lower === 'german' || lower === 'de' || lower === 'deu' || lower === 'ger' || lower === 'deutsch') {
+            return 'de';
+        }
+        if (lower === 'english' || lower === 'en' || lower === 'eng' || lower === 'englisch') {
+            return 'en';
+        }
+        return detectAutoLocale();
+    }
+
+    function localizeLanguageName(code, name, locale) {
+        const fallback = name || code || LOCALE_STRINGS[locale].unknownLanguage;
+        if (locale !== 'de') {
+            return fallback;
+        }
+
+        const codeKey = typeof code === 'string' ? code.trim().toLowerCase() : '';
+        if (codeKey && GERMAN_LANGUAGE_NAMES[codeKey]) {
+            return GERMAN_LANGUAGE_NAMES[codeKey];
+        }
+
+        const nameKey = typeof name === 'string' ? name.trim().toLowerCase() : '';
+        if (nameKey && GERMAN_LANGUAGE_NAMES[nameKey]) {
+            return GERMAN_LANGUAGE_NAMES[nameKey];
+        }
+
+        if (codeKey && typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+            try {
+                const dn = new Intl.DisplayNames(['de'], { type: 'language' });
+                const resolved = dn.of(codeKey);
+                if (resolved && resolved.toLowerCase() !== codeKey) {
+                    return resolved.charAt(0).toUpperCase() + resolved.slice(1);
+                }
+            } catch (_err) {
+                // Ignore Intl.DisplayNames errors for non-standard codes.
+            }
+        }
+
+        return fallback;
+    }
+
+    function isAutoOrBuiltin(value, builtinSet) {
+        if (!value || typeof value !== 'string') {
+            return true;
+        }
+        const trimmed = value.trim();
+        if (!trimmed || trimmed.toLowerCase() === 'auto') {
+            return true;
+        }
+        return builtinSet ? builtinSet.has(trimmed) : false;
+    }
+
+    function formatTemplate(template, vars) {
+        return template
+            .replace(/\{seriesName\}/g, vars.seriesName)
+            .replace(/\{nextEpisode\}/g, vars.nextEpisode)
+            .replace(/\{currentLanguage\}/g, vars.currentLanguage)
+            .replace(/\{availableLanguages\}/g, vars.availableLanguages);
     }
 
     function getCheckKey(itemId, audioStreamIndex) {
@@ -501,6 +740,9 @@
                     state.checkCache.set(key, result);
                     if (itemId === state.currentItemId) {
                         state.activeResult = result;
+                        if (result.shouldNotify) {
+                            evaluateTrigger(state.activeVideo);
+                        }
                     }
                 }
                 return result;
@@ -517,10 +759,31 @@
         return promise;
     }
 
+    function isElementVisible(el) {
+        if (!el || !el.isConnected) {
+            return false;
+        }
+        let node = el;
+        while (node && node.nodeType === 1) {
+            if (node.classList && (node.classList.contains('hide') || node.classList.contains('upNextDialog-hidden'))) {
+                return false;
+            }
+            const style = window.getComputedStyle(node);
+            if (!style || style.display === 'none' || style.visibility === 'hidden') {
+                return false;
+            }
+            if (node === document.body) {
+                break;
+            }
+            node = node.parentElement;
+        }
+        return true;
+    }
+
     function isUpNextDialogVisible() {
-        const containers = document.querySelectorAll('.upNextContainer, .upNextDialog');
-        for (const el of containers) {
-            if (!el.classList.contains('hide') && !el.classList.contains('upNextDialog-hidden') && el.offsetParent !== null) {
+        const candidates = document.querySelectorAll(UP_NEXT_SELECTORS);
+        for (const el of candidates) {
+            if (isElementVisible(el)) {
                 return true;
             }
         }
@@ -529,7 +792,7 @@
 
     function dismissNativeUpNextDialog() {
         const hideButtons = document.querySelectorAll('.upNextContainer .btnHide, .upNextDialog .btnHide, .upNextDialog-hide');
-        const containers = document.querySelectorAll('.upNextContainer');
+        const containers = document.querySelectorAll('.upNextContainer, .upNextDialog');
         if (hideButtons.length > 0 || containers.length > 0) {
             logDebug('Dismissing native Up Next dialog', {
                 hideButtonCount: hideButtons.length,
@@ -639,13 +902,61 @@
             return;
         }
 
+        const locale = resolveOverlayLocale(result);
+        const strings = LOCALE_STRINGS[locale] || LOCALE_STRINGS.en;
+
+        const localizedCurrentLanguage = localizeLanguageName(
+            result.currentLanguageCode,
+            result.currentLanguageName,
+            locale
+        );
+
+        const localizedAvailableLanguages = Array.isArray(result.availableLanguages)
+            ? result.availableLanguages.map(lang => ({
+                code: lang.code,
+                name: localizeLanguageName(lang.code, lang.name, locale)
+            }))
+            : [];
+
+        const availableLanguagesText = localizedAvailableLanguages.length > 0
+            ? localizedAvailableLanguages.map(l => l.name || l.code).filter(Boolean).join(', ')
+            : strings.unknownLanguage;
+
+        const templateVars = {
+            seriesName: result.seriesName || '',
+            nextEpisode: result.nextEpisodeDisplayName || result.nextEpisodeCode || result.nextEpisodeTitle || '',
+            currentLanguage: localizedCurrentLanguage,
+            availableLanguages: availableLanguagesText
+        };
+
+        const rawTitle = result.noticeTitle || (state.config && (state.config.noticeTitle || state.config.NoticeTitle)) || '';
+        const resolvedTitle = isAutoOrBuiltin(rawTitle, BUILTIN_DEFAULTS.title)
+            ? strings.title
+            : rawTitle.trim();
+
+        const rawTemplate = result.noticeMessageTemplate || (state.config && (state.config.noticeMessageTemplate || state.config.NoticeMessageTemplate)) || '';
+        const resolvedMessage = isAutoOrBuiltin(rawTemplate, BUILTIN_DEFAULTS.messageTemplate)
+            ? formatTemplate(strings.messageTemplate, templateVars)
+            : formatTemplate(rawTemplate.trim(), templateVars);
+
+        const rawContinue = result.continueButtonText || (state.config && (state.config.continueButtonText || state.config.ContinueButtonText)) || '';
+        const resolvedContinue = isAutoOrBuiltin(rawContinue, BUILTIN_DEFAULTS.continueButton)
+            ? strings.continueButton
+            : rawContinue.trim();
+
+        const rawDecline = result.declineButtonText || (state.config && (state.config.declineButtonText || state.config.DeclineButtonText)) || '';
+        const resolvedDecline = isAutoOrBuiltin(rawDecline, BUILTIN_DEFAULTS.declineButton)
+            ? strings.declineButton
+            : rawDecline.trim();
+
         logDebug('Opening Dub Notice overlay', {
             triggerSource: triggerSource || 'unknown',
+            overlayLocale: locale,
             currentEpisodeId: result.currentEpisodeId,
             nextEpisodeId: result.nextEpisodeId,
             nextEpisodeDisplayName: result.nextEpisodeDisplayName,
-            currentLanguage: result.currentLanguageName || result.currentLanguageCode,
-            availableLanguages: result.availableLanguages
+            currentLanguage: localizedCurrentLanguage,
+            availableLanguages: localizedAvailableLanguages
         });
 
         dismissNativeUpNextDialog();
@@ -672,12 +983,12 @@
 
         const eyebrow = document.createElement('span');
         eyebrow.className = 'dub-notice-eyebrow';
-        eyebrow.textContent = result.seriesName ? `${result.seriesName}` : 'Next Episode';
+        eyebrow.textContent = result.seriesName ? `${result.seriesName}` : strings.eyebrowFallback;
 
         const title = document.createElement('h2');
         title.id = 'dub-notice-title';
         title.className = 'dub-notice-title';
-        title.textContent = result.noticeTitle || 'Dub Language Unavailable';
+        title.textContent = resolvedTitle;
 
         header.appendChild(eyebrow);
         header.appendChild(title);
@@ -686,28 +997,28 @@
         if (result.nextEpisodeDisplayName) {
             const episodeLine = document.createElement('div');
             episodeLine.className = 'dub-notice-episode';
-            episodeLine.textContent = `Up Next: ${result.nextEpisodeDisplayName}`;
+            episodeLine.textContent = `${strings.upNextLabel} ${result.nextEpisodeDisplayName}`;
             dialog.appendChild(episodeLine);
         }
 
         const message = document.createElement('p');
         message.className = 'dub-notice-message';
-        message.textContent = result.noticeMessage || '';
+        message.textContent = resolvedMessage;
         dialog.appendChild(message);
 
         if (result.showAvailableLanguages) {
             const langsContainer = document.createElement('div');
             langsContainer.className = 'dub-notice-languages';
 
-            if (result.currentLanguageName) {
+            if (localizedCurrentLanguage) {
                 const missingChip = document.createElement('span');
                 missingChip.className = 'dub-notice-lang-chip dub-notice-lang-chip--missing';
-                missingChip.textContent = `Missing: ${result.currentLanguageName}`;
+                missingChip.textContent = strings.missingBadge.replace(/\{language\}/g, localizedCurrentLanguage);
                 langsContainer.appendChild(missingChip);
             }
 
-            if (Array.isArray(result.availableLanguages) && result.availableLanguages.length > 0) {
-                result.availableLanguages.forEach(lang => {
+            if (localizedAvailableLanguages.length > 0) {
+                localizedAvailableLanguages.forEach(lang => {
                     const chip = document.createElement('span');
                     chip.className = 'dub-notice-lang-chip dub-notice-lang-chip--available';
                     chip.textContent = lang.name || lang.code;
@@ -724,12 +1035,12 @@
         const continueBtn = document.createElement('button');
         continueBtn.type = 'button';
         continueBtn.className = 'raised emby-button button-submit dub-notice-btn dub-notice-btn-continue';
-        continueBtn.textContent = result.continueButtonText || 'Ja ich möchte weiter, schauen';
+        continueBtn.textContent = resolvedContinue;
 
         const declineBtn = document.createElement('button');
         declineBtn.type = 'button';
         declineBtn.className = 'raised emby-button dub-notice-btn dub-notice-btn-decline';
-        declineBtn.textContent = result.declineButtonText || 'Nein, danke';
+        declineBtn.textContent = resolvedDecline;
 
         continueBtn.addEventListener('click', () => handleContinue(result, video));
         declineBtn.addEventListener('click', () => handleDecline(result, video));
@@ -775,9 +1086,14 @@
         closeOverlay();
 
         const nextTrackBtn = document.querySelector('.btnNextTrack');
-        if (nextTrackBtn && !nextTrackBtn.disabled && nextTrackBtn.offsetParent !== null) {
+        if (nextTrackBtn && !nextTrackBtn.disabled && isElementVisible(nextTrackBtn)) {
             logDebug('Continue action: clicking .btnNextTrack');
-            nextTrackBtn.click();
+            state.bypassClickInterception = true;
+            try {
+                nextTrackBtn.click();
+            } finally {
+                state.bypassClickInterception = false;
+            }
             return;
         }
 
@@ -834,7 +1150,7 @@
         }
 
         const stopBtn = document.querySelector('.btnStop');
-        if (stopBtn && stopBtn.offsetParent !== null) {
+        if (stopBtn && isElementVisible(stopBtn)) {
             logDebug('Decline action: clicking .btnStop');
             stopBtn.click();
         } else {
@@ -925,19 +1241,97 @@
         }
     }
 
-    function installObservers() {
-        const observer = new MutationObserver(() => {
-            scanDom();
+    function handleInterceptedClick(e) {
+        if (state.bypassClickInterception) {
+            return;
+        }
+
+        const result = state.activeResult;
+        if (!result || !result.shouldNotify) {
+            return;
+        }
+
+        const promptKey = getPromptKey(result);
+        if (promptKey && state.confirmedKeys.has(promptKey)) {
+            return;
+        }
+
+        const target = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
+        if (!target || target.closest('.dub-notice-backdrop')) {
+            return;
+        }
+
+        if (target.closest('.btnHide, .upNextDialog-hide')) {
+            return;
+        }
+
+        const nextTrackBtn = target.closest('.btnNextTrack');
+        const upNextStartBtn = !nextTrackBtn && (
+            target.closest('.upNextDialog-start, .btnStartNow') ||
+            (target.closest('.upNextContainer, .upNextDialog') && target.closest('button, [role="button"]'))
+        );
+
+        if (!nextTrackBtn && !upNextStartBtn) {
+            return;
+        }
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const triggerSource = nextTrackBtn ? 'next_track_click_interception' : 'up_next_start_click_interception';
+        logDebug('Intercepted Up Next / Next Track click; opening Dub Notice overlay', {
+            triggerSource,
+            currentEpisodeId: result.currentEpisodeId,
+            nextEpisodeId: result.nextEpisodeId
         });
 
+        if (!state.isOverlayOpen) {
+            const video = state.activeVideo || document.querySelector('video.htmlvideoplayer, video');
+            showOverlay(result, video, triggerSource);
+        }
+    }
+
+    function installObservers() {
+        const observer = new MutationObserver((mutations) => {
+            let hasChildList = false;
+            let hasUpNextAttributeMutation = false;
+
+            for (const m of mutations) {
+                if (m.type === 'childList') {
+                    hasChildList = true;
+                    break;
+                }
+                if (m.type === 'attributes' && m.target instanceof Element) {
+                    if (m.target.matches(UP_NEXT_SELECTORS) || m.target.closest('.upNextContainer, .upNextDialog')) {
+                        hasUpNextAttributeMutation = true;
+                    }
+                }
+            }
+
+            if (hasChildList) {
+                scanDom();
+            } else if (hasUpNextAttributeMutation && state.activeResult && state.activeResult.shouldNotify && state.activeResult.interceptUpNextDialog) {
+                evaluateTrigger(state.activeVideo);
+            }
+        });
+
+        const observerOptions = {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'style']
+        };
+
         if (document.body) {
-            observer.observe(document.body, { childList: true, subtree: true });
+            observer.observe(document.body, observerOptions);
         } else {
             document.addEventListener('DOMContentLoaded', () => {
-                observer.observe(document.body, { childList: true, subtree: true });
+                observer.observe(document.body, observerOptions);
                 scanDom();
             });
         }
+
+        document.addEventListener('click', handleInterceptedClick, true);
 
         document.addEventListener('fullscreenchange', () => {
             if (state.isOverlayOpen && state.overlayEl) {

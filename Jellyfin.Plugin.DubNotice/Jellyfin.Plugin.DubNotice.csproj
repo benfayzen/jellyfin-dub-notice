@@ -7,7 +7,7 @@
     <RootNamespace>Jellyfin.Plugin.DubNotice</RootNamespace>
     <AssemblyName>Jellyfin.Plugin.DubNotice</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Version>1.0.3.0</Version>
+    <Version>1.0.4.0</Version>
     <NoWarn>CS1591</NoWarn>
   </PropertyGroup>
 
