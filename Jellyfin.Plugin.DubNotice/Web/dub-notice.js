@@ -160,6 +160,55 @@
         return promise;
     }
 
+    function pickProp(obj, camelKey, pascalKey) {
+        return obj[camelKey] !== undefined ? obj[camelKey] : obj[pascalKey];
+    }
+
+    function normalizeCheckResult(raw) {
+        if (!raw || typeof raw !== 'object') {
+            return null;
+        }
+
+        const rawLanguages = pickProp(raw, 'availableLanguages', 'AvailableLanguages');
+        const availableLanguages = Array.isArray(rawLanguages)
+            ? rawLanguages
+                .filter(lang => lang && typeof lang === 'object')
+                .map(lang => ({
+                    code: pickProp(lang, 'code', 'Code') || '',
+                    name: pickProp(lang, 'name', 'Name') || ''
+                }))
+            : [];
+
+        const rawTrigger = pickProp(raw, 'triggerSecondsBeforeEnd', 'TriggerSecondsBeforeEnd');
+        const triggerSecondsBeforeEnd = typeof rawTrigger === 'number' && Number.isFinite(rawTrigger)
+            ? rawTrigger
+            : 0;
+
+        return {
+            shouldNotify: Boolean(pickProp(raw, 'shouldNotify', 'ShouldNotify')),
+            reason: pickProp(raw, 'reason', 'Reason') ?? null,
+            currentEpisodeId: pickProp(raw, 'currentEpisodeId', 'CurrentEpisodeId') ?? null,
+            seriesId: pickProp(raw, 'seriesId', 'SeriesId') ?? null,
+            seriesName: pickProp(raw, 'seriesName', 'SeriesName') ?? null,
+            currentLanguageCode: pickProp(raw, 'currentLanguageCode', 'CurrentLanguageCode') ?? null,
+            currentLanguageName: pickProp(raw, 'currentLanguageName', 'CurrentLanguageName') ?? null,
+            nextEpisodeId: pickProp(raw, 'nextEpisodeId', 'NextEpisodeId') ?? null,
+            nextEpisodeCode: pickProp(raw, 'nextEpisodeCode', 'NextEpisodeCode') ?? null,
+            nextEpisodeTitle: pickProp(raw, 'nextEpisodeTitle', 'NextEpisodeTitle') ?? null,
+            nextEpisodeDisplayName: pickProp(raw, 'nextEpisodeDisplayName', 'NextEpisodeDisplayName') ?? null,
+            nextSeasonNumber: pickProp(raw, 'nextSeasonNumber', 'NextSeasonNumber') ?? null,
+            nextEpisodeNumber: pickProp(raw, 'nextEpisodeNumber', 'NextEpisodeNumber') ?? null,
+            availableLanguages,
+            noticeTitle: pickProp(raw, 'noticeTitle', 'NoticeTitle') || '',
+            noticeMessage: pickProp(raw, 'noticeMessage', 'NoticeMessage') || '',
+            continueButtonText: pickProp(raw, 'continueButtonText', 'ContinueButtonText') || '',
+            declineButtonText: pickProp(raw, 'declineButtonText', 'DeclineButtonText') || '',
+            triggerSecondsBeforeEnd,
+            interceptUpNextDialog: Boolean(pickProp(raw, 'interceptUpNextDialog', 'InterceptUpNextDialog')),
+            showAvailableLanguages: Boolean(pickProp(raw, 'showAvailableLanguages', 'ShowAvailableLanguages'))
+        };
+    }
+
     function getCheckKey(itemId, audioStreamIndex) {
         return `${itemId}:${audioStreamIndex === null || audioStreamIndex === undefined ? 'auto' : audioStreamIndex}`;
     }
@@ -431,8 +480,23 @@
         });
 
         const promise = apiFetchJson(requestPath)
-            .then(result => {
-                logDebug('Received /DubNotice/Check response', { key, result });
+            .then(rawResult => {
+                const result = normalizeCheckResult(rawResult);
+                logDebug('Received /DubNotice/Check response', {
+                    key,
+                    shouldNotify: result ? result.shouldNotify : null,
+                    reason: result ? result.reason : null,
+                    currentLanguageCode: result ? result.currentLanguageCode : null,
+                    nextEpisodeId: result ? result.nextEpisodeId : null,
+                    nextEpisodeDisplayName: result ? result.nextEpisodeDisplayName : null,
+                    availableLanguages: result
+                        ? result.availableLanguages
+                            .map(l => (l.name && l.code ? `${l.name} (${l.code})` : (l.name || l.code)))
+                            .filter(Boolean)
+                            .join(', ')
+                        : '',
+                    result
+                });
                 if (result) {
                     state.checkCache.set(key, result);
                     if (itemId === state.currentItemId) {

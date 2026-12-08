@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "changelog": "- Normalize PascalCase/camelCase JSON properties on /DubNotice/Check responses for Jellyfin 12.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/benfayzen/jellyfin-dub-notice/releases/download/v1.0.3/jellyfin-dub-notice_1.0.3.0.zip",
+        "checksum": "147d2df692d743b0da5ca7fd509eb695",
+        "timestamp": "2026-12-09T00:25:00Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "- Fix AssemblyVersion/FileVersion propagation so Jellyfin shows the real plugin version.\n- Add startup/injection diagnostics, /DubNotice/Status endpoint, and File Transformation fallback.",
         "targetAbi": "12.4.0.0",
