@@ -32,14 +32,28 @@ When watching a TV or Anime episode in a specific audio dub language (e.g. Germa
 
 ## Installation
 
-### Option 1: Manual Installation
+### Option 1: Jellyfin Plugin Repository (Recommended)
 
-1. Download the latest `jellyfin-dub-notice_<version>.zip` from the GitHub Releases page (or build from source).
+1. In Jellyfin, open **Dashboard -> Plugins -> Repositories** (or **Manage Repositories**).
+2. Click **+** (Add) and enter:
+   - **Repository Name**: `Dub Notice`
+   - **Repository URL**:
+     ```text
+     https://raw.githubusercontent.com/benfayzen/jellyfin-dub-notice/main/manifest.json
+     ```
+3. Click **Save**.
+4. Open **Dashboard -> Plugins -> Catalog** (or **All**), search for **Dub Notice**, and click **Install**.
+5. Restart Jellyfin.
+6. Open **Dashboard -> Plugins -> Dub Notice** to review or customize settings.
+
+### Option 2: Manual Installation
+
+1. Download the latest `jellyfin-dub-notice_<version>.zip` from the [GitHub Releases](https://github.com/benfayzen/jellyfin-dub-notice/releases) page.
 2. Extract `Jellyfin.Plugin.DubNotice.dll` into your Jellyfin `plugins/Dub Notice/` directory (e.g. `/config/plugins/Dub Notice/` in Docker).
 3. Restart Jellyfin.
 4. Open **Dashboard -> Plugins -> Dub Notice** to review or customize settings.
 
-### Option 2: Build from Source
+### Option 3: Build from Source
 
 ```bash
 dotnet restore Jellyfin.Plugin.DubNotice.sln
@@ -75,11 +89,16 @@ Navigate to **Dashboard -> Plugins -> Dub Notice**:
 
 To match the **ElegantFin** theme's frosted glass panels, corner radii, and accent colors:
 
-1. Open [`branding/elegantfin.css`](branding/elegantfin.css).
-2. Copy its contents.
-3. In Jellyfin, go to **Dashboard -> General -> Branding -> Custom CSS** (or **Dashboard -> Branding** on newer versions).
-4. Paste the CSS **below** your ElegantFin `@import` line and click **Save**.
-5. Perform a hard refresh (`Ctrl + Shift + R` / `Cmd + Shift + R`) in your browser.
+1. In Jellyfin, go to **Dashboard -> General -> Branding -> Custom CSS** (or **Dashboard -> Branding**).
+2. Add this single line **below** your ElegantFin `@import` line:
+
+   ```css
+   @import url("https://cdn.jsdelivr.net/gh/benfayzen/jellyfin-dub-notice@main/branding/elegantfin.css");
+   ```
+
+3. Click **Save** and perform a hard refresh (`Ctrl + Shift + R` / `Cmd + Shift + R`) in your browser.
+
+> **Offline / local alternative:** You can also copy the contents of [`branding/elegantfin.css`](branding/elegantfin.css) directly into the Custom CSS field instead of using `@import`.
 
 ---
 
