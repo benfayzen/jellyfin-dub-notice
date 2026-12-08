@@ -129,6 +129,16 @@
                         </div>
                     </div>
 
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="EnableDebugLogging" name="EnableDebugLogging" type="checkbox" is="emby-checkbox" />
+                            <span>Enable Debug Logging</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Logs detailed diagnostic messages with the <code>[DubNotice]</code> prefix to Jellyfin Server Logs and the Browser DevTools Console (<code>F12</code>).
+                        </div>
+                    </div>
+
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -166,6 +176,7 @@
                         page.querySelector('#ContinueButtonText').value = config.ContinueButtonText ?? 'Ja ich möchte weiter, schauen';
                         page.querySelector('#DeclineButtonText').value = config.DeclineButtonText ?? 'Nein, danke';
                         page.querySelector('#IgnoredLanguages').value = config.IgnoredLanguages ?? 'und,zxx,mul,qaa';
+                        page.querySelector('#EnableDebugLogging').checked = config.EnableDebugLogging === true;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -186,6 +197,7 @@
                         config.ContinueButtonText = page.querySelector('#ContinueButtonText').value.trim() || 'Ja ich möchte weiter, schauen';
                         config.DeclineButtonText = page.querySelector('#DeclineButtonText').value.trim() || 'Nein, danke';
                         config.IgnoredLanguages = page.querySelector('#IgnoredLanguages').value.trim();
+                        config.EnableDebugLogging = page.querySelector('#EnableDebugLogging').checked;
 
                         ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);

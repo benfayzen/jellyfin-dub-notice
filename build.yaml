@@ -1,7 +1,7 @@
 ---
 name: "Dub Notice"
 guid: "c7a4e8d2-5b19-4f3a-9e61-2d8c7f1a4b90"
-version: "1.0.0.0"
+version: "1.0.1.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 owner: "benfayzen"
@@ -15,4 +15,5 @@ category: "General"
 artifacts:
   - "Jellyfin.Plugin.DubNotice.dll"
 changelog: |-
-  - Migrated to Jellyfin 12.x (12.4.0) and .NET 10.
+  - Add Enable Debug Logging option (server + browser DevTools Console).
+  - Strip conditional cache headers on index.html so 304 responses do not skip injection.

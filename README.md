@@ -82,6 +82,7 @@ Navigate to **Dashboard -> Plugins -> Dub Notice**:
 | **Continue Button Text** | `Ja ich möchte weiter, schauen` | Label for the button that plays the next episode. |
 | **Decline Button Text** | `Nein, danke` | Label for the button that exits playback and opens the series page. |
 | **Ignored Language Codes** | `und,zxx,mul,qaa` | Comma-separated language codes ignored during detection. |
+| **Enable Debug Logging** | `false` | Logs detailed `[DubNotice]` diagnostics to Jellyfin Server Logs and Browser DevTools Console (`F12`). |
 
 ---
 
@@ -99,6 +100,19 @@ To match the **ElegantFin** theme's frosted glass panels, corner radii, and acce
 3. Click **Save** and perform a hard refresh (`Ctrl + Shift + R` / `Cmd + Shift + R`) in your browser.
 
 > **Offline / local alternative:** You can also copy the contents of [`branding/elegantfin.css`](branding/elegantfin.css) directly into the Custom CSS field instead of using `@import`.
+
+---
+
+## Troubleshooting & Logging
+
+1. **Verify client injection**: Open your browser's **DevTools Console** (`F12`) on Jellyfin Web. On startup, the plugin always logs:
+   ```text
+   [DubNotice] Client loaded
+   ```
+   If this line does not appear, perform a hard refresh (`Ctrl + Shift + R` / `Cmd + Shift + R`) or check **Enable Automatic Web Client Injection** in plugin settings.
+2. **Enable verbose debug logging**: Go to **Dashboard -> Plugins -> Dub Notice**, check **Enable Debug Logging**, click **Save**, and refresh Jellyfin Web.
+3. **Check Jellyfin Server Logs**: Open **Dashboard -> Logs** (or `docker logs <container>`) and search for `[DubNotice]` to inspect `index.html` injection status, `/DubNotice/Check` requests, resolved current/next episodes, audio tracks, selected `audioStreamIndex`, and the final `ShouldNotify` / `Reason`.
+4. **Check Browser DevTools Console (`F12`)**: Filter the console by `[DubNotice]` to inspect loaded config, `/sessions/playing` payload interceptions, `Sessions` polling syncs, `/DubNotice/Check` responses, remaining-time threshold checks, Up Next interceptions, overlay opens, and Continue/Decline actions.
 
 ---
 

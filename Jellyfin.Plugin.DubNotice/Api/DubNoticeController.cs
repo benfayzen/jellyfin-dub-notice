@@ -8,6 +8,7 @@ using Jellyfin.Plugin.DubNotice.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.DubNotice.Api;
 
@@ -19,13 +20,15 @@ namespace Jellyfin.Plugin.DubNotice.Api;
 public class DubNoticeController : ControllerBase
 {
     private readonly DubCheckService _dubCheckService;
+    private readonly ILogger<DubNoticeController> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DubNoticeController"/> class.
     /// </summary>
-    public DubNoticeController(DubCheckService dubCheckService)
+    public DubNoticeController(DubCheckService dubCheckService, ILogger<DubNoticeController> logger)
     {
         _dubCheckService = dubCheckService;
+        _logger = logger;
     }
 
     /// <summary>
@@ -67,7 +70,8 @@ public class DubNoticeController : ControllerBase
             TriggerSecondsBeforeEnd = Math.Clamp(config.TriggerSecondsBeforeEnd, 3, 300),
             ContinueButtonText = config.ContinueButtonText,
             DeclineButtonText = config.DeclineButtonText,
-            NoticeTitle = config.NoticeTitle
+            NoticeTitle = config.NoticeTitle,
+            EnableDebugLogging = config.EnableDebugLogging
         });
     }
 
@@ -84,12 +88,25 @@ public class DubNoticeController : ControllerBase
         [FromQuery] string? mediaSourceId,
         [FromQuery] string? audioLanguage)
     {
+        var config = Plugin.Instance?.Configuration ?? new PluginConfiguration();
+        var logLevel = config.EnableDebugLogging ? LogLevel.Information : LogLevel.Debug;
+        var userId = ResolveUserId();
+
+        _logger.Log(
+            logLevel,
+            "[DubNotice] GET /DubNotice/Check itemId={ItemId}, userId={UserId}, audioStreamIndex={AudioStreamIndex}, mediaSourceId={MediaSourceId}, audioLanguage={AudioLanguage}",
+            itemId,
+            userId,
+            audioStreamIndex,
+            mediaSourceId,
+            audioLanguage);
+
         if (itemId == Guid.Empty)
         {
+            _logger.Log(logLevel, "[DubNotice] GET /DubNotice/Check rejected: itemId is empty.");
             return BadRequest("itemId is required.");
         }
 
-        var userId = ResolveUserId();
         var result = _dubCheckService.CheckEpisode(itemId, userId, audioStreamIndex, mediaSourceId, audioLanguage);
         return Ok(result);
     }

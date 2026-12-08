@@ -63,4 +63,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a comma-separated list of language codes to ignore (for example: und, zxx, mul, qaa).
     /// </summary>
     public string IgnoredLanguages { get; set; } = "und,zxx,mul,qaa";
+
+    /// <summary>
+    /// Gets or sets a value indicating whether verbose debug logging is enabled in Jellyfin Server Logs and Browser DevTools Console.
+    /// </summary>
+    public bool EnableDebugLogging { get; set; } = false;
 }

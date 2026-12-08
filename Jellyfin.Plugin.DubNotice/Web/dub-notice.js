@@ -6,10 +6,20 @@
     }
     window.__JellyfinDubNoticeLoaded = true;
 
+    const scriptEl = document.currentScript || document.querySelector('script[data-dub-notice="true"]');
+    console.info('[DubNotice] Client loaded', {
+        href: window.location.href,
+        scriptSrc: scriptEl && scriptEl.src ? scriptEl.src : null
+    });
+
     const TICKS_PER_SECOND = 10000000;
     const originalFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
 
     const state = {
+        config: { EnableDebugLogging: false },
+        configLoaded: false,
+        configLoadPromise: null,
+        lastThresholdLogAt: 0,
         currentItemId: null,
         currentMediaSourceId: null,
         currentAudioStreamIndex: null,
@@ -29,6 +39,13 @@
         sessionSyncInFlight: false,
         lastSessionSyncAt: 0
     };
+
+    function logDebug(...args) {
+        if (!state.config || !(state.config.EnableDebugLogging || state.config.enableDebugLogging)) {
+            return;
+        }
+        console.info('[DubNotice]', ...args);
+    }
 
     function getApiClient() {
         return window.ApiClient || null;
@@ -102,6 +119,47 @@
         }
     }
 
+    async function loadConfig(force) {
+        if (state.configLoaded && !force) {
+            return state.config;
+        }
+        if (state.configLoadPromise && !force) {
+            return state.configLoadPromise;
+        }
+
+        const api = getApiClient();
+        if (!api || typeof api.accessToken !== 'function' || !api.accessToken()) {
+            return state.config;
+        }
+
+        const promise = apiFetchJson('DubNotice/Config')
+            .then(cfg => {
+                if (cfg && typeof cfg === 'object') {
+                    const enableDebug = Boolean(
+                        cfg.EnableDebugLogging !== undefined
+                            ? cfg.EnableDebugLogging
+                            : cfg.enableDebugLogging
+                    );
+                    state.config = Object.assign({}, cfg, {
+                        EnableDebugLogging: enableDebug,
+                        enableDebugLogging: enableDebug
+                    });
+                    state.configLoaded = true;
+                    logDebug('Loaded config', state.config);
+                }
+                return state.config;
+            })
+            .catch(() => state.config)
+            .finally(() => {
+                if (state.configLoadPromise === promise) {
+                    state.configLoadPromise = null;
+                }
+            });
+
+        state.configLoadPromise = promise;
+        return promise;
+    }
+
     function getCheckKey(itemId, audioStreamIndex) {
         return `${itemId}:${audioStreamIndex === null || audioStreamIndex === undefined ? 'auto' : audioStreamIndex}`;
     }
@@ -130,6 +188,7 @@
 
         const lowerUrl = String(url || '').toLowerCase();
         if (lowerUrl.includes('/sessions/playing/stopped')) {
+            logDebug('Intercepted /sessions/playing/stopped', { url, payload });
             closeOverlay();
             resetEpisodeState(null);
             state.currentMediaSourceId = null;
@@ -140,6 +199,10 @@
 
         if (!lowerUrl.includes('/sessions/playing')) {
             return;
+        }
+
+        if (!state.configLoaded) {
+            loadConfig(false);
         }
 
         const itemId = payload.ItemId || payload.itemId || null;
@@ -171,6 +234,16 @@
         if (incomingAudioIndex !== undefined && incomingAudioIndex !== null) {
             state.currentAudioStreamIndex = incomingAudioIndex;
         }
+
+        logDebug('Intercepted /sessions/playing payload', {
+            url,
+            itemId,
+            audioStreamIndex: state.currentAudioStreamIndex,
+            incomingAudioIndex,
+            audioChanged,
+            mediaSourceId: state.currentMediaSourceId,
+            positionTicks: state.positionTicks
+        });
 
         if (itemId && (audioChanged || !state.activeResult)) {
             requestDubCheck(itemId, state.currentAudioStreamIndex, state.currentMediaSourceId);
@@ -248,10 +321,13 @@
         state.lastSessionSyncAt = now;
 
         try {
+            await loadConfig(false);
+
             const deviceId = typeof api.deviceId === 'function' ? api.deviceId() : null;
             const query = deviceId ? `Sessions?DeviceId=${encodeURIComponent(deviceId)}` : 'Sessions?ActiveWithinSeconds=120';
             const sessions = await apiFetchJson(query);
             if (!Array.isArray(sessions) || sessions.length === 0) {
+                logDebug('Sessions polling sync: no active sessions returned', { query });
                 return;
             }
 
@@ -263,6 +339,7 @@
             ) || sessions.find(s => s.NowPlayingItem);
 
             if (!session || !session.NowPlayingItem) {
+                logDebug('Sessions polling sync: no session with NowPlayingItem', { sessionCount: sessions.length });
                 return;
             }
 
@@ -271,6 +348,7 @@
 
             const item = session.NowPlayingItem;
             if (item.Type !== 'Episode') {
+                logDebug('Sessions polling sync: skipping non-episode item', { itemId: item.Id, type: item.Type, name: item.Name });
                 return;
             }
 
@@ -294,11 +372,22 @@
                 }
             }
 
+            logDebug('Sessions polling sync', {
+                sessionId: state.sessionId,
+                itemId: state.currentItemId,
+                seriesName: item.SeriesName,
+                episodeName: item.Name,
+                audioStreamIndex: state.currentAudioStreamIndex,
+                mediaSourceId: state.currentMediaSourceId,
+                runTimeTicks: state.runTimeTicks,
+                positionTicks: state.positionTicks
+            });
+
             if (state.currentItemId) {
                 await requestDubCheck(state.currentItemId, state.currentAudioStreamIndex, state.currentMediaSourceId);
             }
-        } catch (_err) {
-            // Ignore transient session lookup failures.
+        } catch (err) {
+            logDebug('Sessions polling sync error', err);
         } finally {
             state.sessionSyncInFlight = false;
         }
@@ -309,12 +398,15 @@
             return null;
         }
 
+        await loadConfig(false);
+
         const key = getCheckKey(itemId, audioStreamIndex);
         if (state.checkCache.has(key)) {
             const cached = state.checkCache.get(key);
             if (itemId === state.currentItemId) {
                 state.activeResult = cached;
             }
+            logDebug('DubNotice/Check cache hit', { key, result: cached });
             return cached;
         }
 
@@ -330,8 +422,17 @@
             params.set('mediaSourceId', String(mediaSourceId));
         }
 
-        const promise = apiFetchJson(`DubNotice/Check?${params.toString()}`)
+        const requestPath = `DubNotice/Check?${params.toString()}`;
+        logDebug('Requesting /DubNotice/Check', {
+            path: requestPath,
+            itemId,
+            audioStreamIndex,
+            mediaSourceId
+        });
+
+        const promise = apiFetchJson(requestPath)
             .then(result => {
+                logDebug('Received /DubNotice/Check response', { key, result });
                 if (result) {
                     state.checkCache.set(key, result);
                     if (itemId === state.currentItemId) {
@@ -340,7 +441,10 @@
                 }
                 return result;
             })
-            .catch(() => null)
+            .catch(err => {
+                logDebug('Failed /DubNotice/Check request', { key, error: err });
+                return null;
+            })
             .finally(() => {
                 state.inFlightChecks.delete(key);
             });
@@ -361,6 +465,14 @@
 
     function dismissNativeUpNextDialog() {
         const hideButtons = document.querySelectorAll('.upNextContainer .btnHide, .upNextDialog .btnHide, .upNextDialog-hide');
+        const containers = document.querySelectorAll('.upNextContainer');
+        if (hideButtons.length > 0 || containers.length > 0) {
+            logDebug('Dismissing native Up Next dialog', {
+                hideButtonCount: hideButtons.length,
+                containerCount: containers.length
+            });
+        }
+
         hideButtons.forEach(btn => {
             try {
                 btn.click();
@@ -369,7 +481,7 @@
             }
         });
 
-        document.querySelectorAll('.upNextContainer').forEach(container => {
+        containers.forEach(container => {
             container.classList.add('hide', 'upNextDialog-hidden');
         });
     }
@@ -412,7 +524,11 @@
         }
 
         if (result.interceptUpNextDialog && isUpNextDialogVisible()) {
-            showOverlay(result, video);
+            logDebug('Up Next dialog detected; intercepting with Dub Notice overlay', {
+                currentEpisodeId: result.currentEpisodeId,
+                nextEpisodeId: result.nextEpisodeId
+            });
+            showOverlay(result, video, 'up_next_interception');
             return;
         }
 
@@ -431,9 +547,22 @@
 
         const configuredTrigger = result.triggerSecondsBeforeEnd || 15;
         const effectiveTrigger = Math.min(configuredTrigger, Math.max(3, totalDuration * 0.25));
+        const shouldTrigger = remaining <= effectiveTrigger;
 
-        if (remaining <= effectiveTrigger) {
-            showOverlay(result, video);
+        const now = Date.now();
+        if (shouldTrigger || now - state.lastThresholdLogAt >= 5000) {
+            state.lastThresholdLogAt = now;
+            logDebug('Remaining-time threshold check', {
+                remainingSeconds: Number(remaining.toFixed(2)),
+                effectiveTriggerSeconds: Number(effectiveTrigger.toFixed(2)),
+                configuredTriggerSeconds: configuredTrigger,
+                totalDurationSeconds: Number(totalDuration.toFixed(2)),
+                triggered: shouldTrigger
+            });
+        }
+
+        if (shouldTrigger) {
+            showOverlay(result, video, 'remaining_time_threshold');
         }
     }
 
@@ -441,10 +570,19 @@
         return document.fullscreenElement || document.body;
     }
 
-    function showOverlay(result, video) {
+    function showOverlay(result, video, triggerSource) {
         if (state.isOverlayOpen) {
             return;
         }
+
+        logDebug('Opening Dub Notice overlay', {
+            triggerSource: triggerSource || 'unknown',
+            currentEpisodeId: result.currentEpisodeId,
+            nextEpisodeId: result.nextEpisodeId,
+            nextEpisodeDisplayName: result.nextEpisodeDisplayName,
+            currentLanguage: result.currentLanguageName || result.currentLanguageCode,
+            availableLanguages: result.availableLanguages
+        });
 
         dismissNativeUpNextDialog();
 
@@ -560,6 +698,12 @@
     }
 
     async function handleContinue(result, video) {
+        logDebug('Continue button clicked', {
+            currentEpisodeId: result.currentEpisodeId,
+            nextEpisodeId: result.nextEpisodeId,
+            sessionId: state.sessionId
+        });
+
         const promptKey = getPromptKey(result);
         if (promptKey) {
             state.confirmedKeys.add(promptKey);
@@ -568,6 +712,7 @@
 
         const nextTrackBtn = document.querySelector('.btnNextTrack');
         if (nextTrackBtn && !nextTrackBtn.disabled && nextTrackBtn.offsetParent !== null) {
+            logDebug('Continue action: clicking .btnNextTrack');
             nextTrackBtn.click();
             return;
         }
@@ -577,11 +722,16 @@
         }
 
         if (state.sessionId && result.nextEpisodeId) {
+            logDebug('Continue action: posting PlayNow to session', {
+                sessionId: state.sessionId,
+                nextEpisodeId: result.nextEpisodeId
+            });
             await apiPost(`Sessions/${encodeURIComponent(state.sessionId)}/Playing?PlayCommand=PlayNow&ItemIds=${encodeURIComponent(result.nextEpisodeId)}`);
             return;
         }
 
         if (video) {
+            logDebug('Continue action: resuming video.play() fallback');
             try {
                 await video.play();
             } catch (_err) {
@@ -591,6 +741,12 @@
     }
 
     async function handleDecline(result, video) {
+        logDebug('Decline button clicked', {
+            currentEpisodeId: result.currentEpisodeId,
+            seriesId: result.seriesId,
+            sessionId: state.sessionId
+        });
+
         const promptKey = getPromptKey(result);
         if (promptKey) {
             state.dismissedKeys.add(promptKey);
@@ -615,19 +771,23 @@
 
         const stopBtn = document.querySelector('.btnStop');
         if (stopBtn && stopBtn.offsetParent !== null) {
+            logDebug('Decline action: clicking .btnStop');
             stopBtn.click();
         } else {
             if (!state.sessionId) {
                 await syncSessionFromServer(true);
             }
             if (state.sessionId) {
+                logDebug('Decline action: posting Sessions/.../Playing/Stop', { sessionId: state.sessionId });
                 await apiPost(`Sessions/${encodeURIComponent(state.sessionId)}/Playing/Stop`);
             } else {
+                logDebug('Decline action: posting Sessions/Playing/Stopped');
                 await apiPost('Sessions/Playing/Stopped');
             }
         }
 
         if (result.seriesId) {
+            logDebug('Decline action: navigating to series page', { seriesId: result.seriesId });
             navigateToSeries(result.seriesId);
         }
     }
@@ -756,6 +916,7 @@
         }, true);
     }
 
+    loadConfig(false);
     installNetworkListeners();
     installObservers();
     scanDom();

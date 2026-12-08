@@ -126,4 +126,6 @@ public sealed class ClientConfigDto
     public string DeclineButtonText { get; init; } = string.Empty;
 
     public string NoticeTitle { get; init; } = string.Empty;
+
+    public bool EnableDebugLogging { get; init; }
 }
