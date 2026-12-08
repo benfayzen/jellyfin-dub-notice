@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Jellyfin.Plugin.DubNotice.Models;
 
@@ -128,4 +129,28 @@ public sealed class ClientConfigDto
     public string NoticeTitle { get; init; } = string.Empty;
 
     public bool EnableDebugLogging { get; init; }
+}
+
+/// <summary>
+/// Diagnostic status DTO returned by <c>GET /DubNotice/Status</c>.
+/// </summary>
+public sealed class PluginStatusDto
+{
+    [JsonPropertyName("version")]
+    public string Version { get; init; } = string.Empty;
+
+    [JsonPropertyName("enabled")]
+    public bool Enabled { get; init; }
+
+    [JsonPropertyName("enableIndexHtmlInjection")]
+    public bool EnableIndexHtmlInjection { get; init; }
+
+    [JsonPropertyName("enableDebugLogging")]
+    public bool EnableDebugLogging { get; init; }
+
+    [JsonPropertyName("fileTransformationRegistered")]
+    public bool FileTransformationRegistered { get; init; }
+
+    [JsonPropertyName("startupFilterConfigured")]
+    public bool StartupFilterConfigured { get; init; }
 }

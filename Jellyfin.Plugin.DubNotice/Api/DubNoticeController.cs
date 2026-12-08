@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Jellyfin.Plugin.DubNotice.Configuration;
 using Jellyfin.Plugin.DubNotice.Models;
 using Jellyfin.Plugin.DubNotice.Services;
+using Jellyfin.Plugin.DubNotice.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -51,6 +52,30 @@ public class DubNoticeController : ControllerBase
     public ActionResult GetClientStylesheet()
     {
         return ServeEmbeddedResource("Jellyfin.Plugin.DubNotice.Web.dub-notice.css", "text/css; charset=utf-8");
+    }
+
+    /// <summary>
+    /// Returns diagnostic status information for verifying the plugin is loaded and active.
+    /// </summary>
+    [HttpGet("Status")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PluginStatusDto), StatusCodes.Status200OK)]
+    public ActionResult<PluginStatusDto> GetStatus()
+    {
+        var config = Plugin.Instance?.Configuration ?? new PluginConfiguration();
+        var version = Plugin.Instance?.Version.ToString()
+            ?? typeof(Plugin).Assembly.GetName().Version?.ToString()
+            ?? "unknown";
+
+        return Ok(new PluginStatusDto
+        {
+            Version = version,
+            Enabled = config.Enabled,
+            EnableIndexHtmlInjection = config.EnableIndexHtmlInjection,
+            EnableDebugLogging = config.EnableDebugLogging,
+            FileTransformationRegistered = FileTransformationRegistration.IsRegistered,
+            StartupFilterConfigured = IndexHtmlStartupFilter.IsConfigured
+        });
     }
 
     /// <summary>

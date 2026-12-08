@@ -24,10 +24,10 @@ public static class IndexHtmlInjector
 
         var normalized = path.Trim();
         return normalized.Equals("/", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("/index.html", StringComparison.OrdinalIgnoreCase)
             || normalized.Equals("/web", StringComparison.OrdinalIgnoreCase)
             || normalized.Equals("/web/", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("/web/index.html", StringComparison.OrdinalIgnoreCase);
+            || normalized.Equals("/web/index.html", StringComparison.OrdinalIgnoreCase)
+            || normalized.EndsWith("index.html", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

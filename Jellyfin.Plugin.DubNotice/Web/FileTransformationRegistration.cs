@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -30,6 +31,7 @@ public class FileTransformationRegistration : IHostedService
     public FileTransformationRegistration(ILogger<FileTransformationRegistration> logger)
     {
         _logger = logger;
+        FileTransformationCallback.Logger = logger;
     }
 
     /// <inheritdoc />
@@ -45,7 +47,7 @@ public class FileTransformationRegistration : IHostedService
 
             if (fileTransformationAssembly is null)
             {
-                _logger.LogInformation("File Transformation plugin not detected; using built-in ASP.NET middleware for web injection.");
+                _logger.LogInformation("[DubNotice] File Transformation plugin not detected; using built-in ASP.NET middleware for web injection.");
                 return Task.CompletedTask;
             }
 
@@ -53,14 +55,14 @@ public class FileTransformationRegistration : IHostedService
             var registerMethod = pluginInterfaceType?.GetMethod("RegisterTransformation", BindingFlags.Public | BindingFlags.Static);
             if (registerMethod is null)
             {
-                _logger.LogInformation("File Transformation PluginInterface.RegisterTransformation not found; using built-in ASP.NET middleware.");
+                _logger.LogInformation("[DubNotice] File Transformation PluginInterface.RegisterTransformation not found; using built-in ASP.NET middleware.");
                 return Task.CompletedTask;
             }
 
             var parameters = registerMethod.GetParameters();
             if (parameters.Length != 1)
             {
-                _logger.LogInformation("Unsupported File Transformation RegisterTransformation signature; using built-in ASP.NET middleware.");
+                _logger.LogInformation("[DubNotice] Unsupported File Transformation RegisterTransformation signature; using built-in ASP.NET middleware.");
                 return Task.CompletedTask;
             }
 
@@ -68,18 +70,18 @@ public class FileTransformationRegistration : IHostedService
             object? payload = BuildPayload(paramType);
             if (payload is null)
             {
-                _logger.LogInformation("Could not construct File Transformation payload for {ParamType}; using built-in ASP.NET middleware.", paramType.FullName);
+                _logger.LogInformation("[DubNotice] Could not construct File Transformation payload for {ParamType}; using built-in ASP.NET middleware.", paramType.FullName);
                 return Task.CompletedTask;
             }
 
             registerMethod.Invoke(null, new[] { payload });
             IsRegistered = true;
-            _logger.LogInformation("Registered Dub Notice web injection with File Transformation plugin.");
+            _logger.LogInformation("[DubNotice] Registered Dub Notice web injection with File Transformation plugin.");
         }
         catch (Exception ex)
         {
             IsRegistered = false;
-            _logger.LogWarning(ex, "File Transformation registration failed; falling back to built-in ASP.NET middleware.");
+            _logger.LogWarning(ex, "[DubNotice] File Transformation registration failed; falling back to built-in ASP.NET middleware.");
         }
 
         return Task.CompletedTask;
@@ -105,7 +107,7 @@ public class FileTransformationRegistration : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Error while unregistering File Transformation.");
+            _logger.LogDebug(ex, "[DubNotice] Error while unregistering File Transformation.");
         }
         finally
         {
@@ -142,25 +144,59 @@ public class FileTransformationRegistration : IHostedService
 /// </summary>
 public static class FileTransformationCallback
 {
+    internal static ILogger? Logger { get; set; }
+
     /// <summary>
     /// Transforms <c>index.html</c> content to include Dub Notice assets.
     /// </summary>
     public static string Transform(object? payload)
     {
+        var config = Plugin.Instance?.Configuration;
+        var debugLogging = config?.EnableDebugLogging == true;
+        var payloadType = payload?.GetType().FullName ?? "(null)";
+
         var contents = ExtractContents(payload);
         if (string.IsNullOrEmpty(contents))
         {
+            if (debugLogging)
+            {
+                Logger?.LogInformation(
+                    "[DubNotice] FileTransformationCallback.Transform: payloadType={PayloadType}, result=skipped (empty contents)",
+                    payloadType);
+            }
+
             return contents ?? string.Empty;
         }
 
-        var config = Plugin.Instance?.Configuration;
         if (config is null || !config.Enabled || !config.EnableIndexHtmlInjection)
         {
+            if (debugLogging)
+            {
+                Logger?.LogInformation(
+                    "[DubNotice] FileTransformationCallback.Transform: payloadType={PayloadType}, result=skipped (Enabled={Enabled}, EnableIndexHtmlInjection={EnableInjection})",
+                    payloadType,
+                    config?.Enabled,
+                    config?.EnableIndexHtmlInjection);
+            }
+
             return contents;
         }
 
-        var version = Plugin.Instance?.Version.ToString() ?? "1.0.0.0";
-        return IndexHtmlInjector.Inject(contents, "/web/index.html", version);
+        var version = Plugin.Instance?.Version.ToString()
+            ?? typeof(Plugin).Assembly.GetName().Version?.ToString()
+            ?? "1.0.2.0";
+        var injected = IndexHtmlInjector.Inject(contents, "/web/index.html", version);
+        var didInject = !string.Equals(injected, contents, StringComparison.Ordinal);
+
+        if (debugLogging)
+        {
+            Logger?.LogInformation(
+                "[DubNotice] FileTransformationCallback.Transform: payloadType={PayloadType}, result={Result}",
+                payloadType,
+                didInject ? "injected" : "skipped (already injected)");
+        }
+
+        return injected;
     }
 
     private static string? ExtractContents(object? payload)
@@ -172,6 +208,31 @@ public static class FileTransformationCallback
 
         var type = payload.GetType();
         var prop = type.GetProperty("contents") ?? type.GetProperty("Contents");
-        return prop?.GetValue(payload)?.ToString();
+        if (prop is not null)
+        {
+            return prop.GetValue(payload)?.ToString();
+        }
+
+        if (payload is IDictionary dictionary)
+        {
+            if (dictionary.Contains("contents"))
+            {
+                return dictionary["contents"]?.ToString();
+            }
+
+            if (dictionary.Contains("Contents"))
+            {
+                return dictionary["Contents"]?.ToString();
+            }
+        }
+
+        var indexer = type.GetProperty("Item", new[] { typeof(string) });
+        if (indexer is not null)
+        {
+            return (indexer.GetValue(payload, new object[] { "contents" })
+                ?? indexer.GetValue(payload, new object[] { "Contents" }))?.ToString();
+        }
+
+        return null;
     }
 }

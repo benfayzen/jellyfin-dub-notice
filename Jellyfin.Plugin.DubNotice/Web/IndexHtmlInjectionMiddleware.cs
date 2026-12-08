@@ -9,7 +9,7 @@ namespace Jellyfin.Plugin.DubNotice.Web;
 
 /// <summary>
 /// ASP.NET Core middleware that injects Dub Notice client assets into Jellyfin Web's <c>index.html</c>
-/// when File Transformation is not handling it.
+/// and remains active as an idempotent safety net alongside File Transformation.
 /// </summary>
 public class IndexHtmlInjectionMiddleware
 {
@@ -43,20 +43,22 @@ public class IndexHtmlInjectionMiddleware
 
         if (config is null ||
             !config.Enabled ||
-            !config.EnableIndexHtmlInjection ||
-            FileTransformationRegistration.IsRegistered)
+            !config.EnableIndexHtmlInjection)
         {
+            await _next(context).ConfigureAwait(false);
+
             if (debugLogging)
             {
                 _logger.LogInformation(
-                    "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, result=skipped (Enabled={Enabled}, EnableIndexHtmlInjection={EnableInjection}, FileTransformationRegistered={FileTransformationRegistered})",
+                    "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, status={StatusCode}, contentType={ContentType}, fileTransformationRegistered={FileTransformationRegistered}, result=skipped (Enabled={Enabled}, EnableIndexHtmlInjection={EnableInjection})",
                     path,
+                    context.Response.StatusCode,
+                    context.Response.ContentType ?? "(null)",
+                    FileTransformationRegistration.IsRegistered,
                     config?.Enabled,
-                    config?.EnableIndexHtmlInjection,
-                    FileTransformationRegistration.IsRegistered);
+                    config?.EnableIndexHtmlInjection);
             }
 
-            await _next(context).ConfigureAwait(false);
             return;
         }
 
@@ -84,7 +86,9 @@ public class IndexHtmlInjectionMiddleware
             {
                 using var reader = new StreamReader(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
                 var html = await reader.ReadToEndAsync().ConfigureAwait(false);
-                var version = Plugin.Instance?.Version.ToString() ?? "1.0.0.0";
+                var version = Plugin.Instance?.Version.ToString()
+                    ?? typeof(Plugin).Assembly.GetName().Version?.ToString()
+                    ?? "1.0.2.0";
                 var injected = IndexHtmlInjector.Inject(html, path, version);
                 var didInject = !string.Equals(injected, html, StringComparison.Ordinal);
                 var bytes = Encoding.UTF8.GetBytes(injected);
@@ -98,10 +102,11 @@ public class IndexHtmlInjectionMiddleware
                 if (debugLogging)
                 {
                     _logger.LogInformation(
-                        "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, status={StatusCode}, contentType={ContentType}, result={Result}",
+                        "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, status={StatusCode}, contentType={ContentType}, fileTransformationRegistered={FileTransformationRegistered}, result={Result}",
                         path,
                         statusCode,
                         contentType,
+                        FileTransformationRegistration.IsRegistered,
                         didInject ? "injected" : "skipped (already injected or empty)");
                 }
 
@@ -111,10 +116,11 @@ public class IndexHtmlInjectionMiddleware
             if (debugLogging)
             {
                 _logger.LogInformation(
-                    "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, status={StatusCode}, contentType={ContentType}, result=skipped (status or content-type not eligible)",
+                    "[DubNotice] IndexHtmlInjectionMiddleware: path={Path}, status={StatusCode}, contentType={ContentType}, fileTransformationRegistered={FileTransformationRegistered}, result=skipped (status or content-type not eligible)",
                     path,
                     statusCode,
-                    contentType ?? "(null)");
+                    contentType ?? "(null)",
+                    FileTransformationRegistration.IsRegistered);
             }
 
             context.Response.Body = originalBody;

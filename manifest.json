@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.0.2.0",
+        "changelog": "- Fix AssemblyVersion/FileVersion propagation so Jellyfin shows the real plugin version.\n- Add startup/injection diagnostics, /DubNotice/Status endpoint, and File Transformation fallback.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/benfayzen/jellyfin-dub-notice/releases/download/v1.0.2/jellyfin-dub-notice_1.0.2.0.zip",
+        "checksum": "8d4b354efaada98b4fdc63bc88d78f8d",
+        "timestamp": "2026-12-09T00:10:00Z"
+      },
+      {
         "version": "1.0.1.0",
         "changelog": "- Add Enable Debug Logging option (server + browser DevTools Console).\n- Strip conditional cache headers on index.html so 304 responses do not skip injection.",
         "targetAbi": "12.4.0.0",
