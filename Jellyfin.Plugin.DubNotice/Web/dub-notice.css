@@ -1,0 +1,198 @@
+/* Jellyfin Dub Notice - Default Jellyfin Web UI Theme */
+
+:root {
+    --dub-notice-backdrop: rgba(0, 0, 0, 0.78);
+    --dub-notice-bg: var(--theme-body-bg, #181818);
+    --dub-notice-surface: rgba(255, 255, 255, 0.05);
+    --dub-notice-border: rgba(255, 255, 255, 0.14);
+    --dub-notice-text: var(--theme-text-color, #ffffff);
+    --dub-notice-muted: rgba(255, 255, 255, 0.74);
+    --dub-notice-accent: var(--theme-primary-color, #00a4dc);
+    --dub-notice-accent-hover: #24b7ea;
+    --dub-notice-missing-bg: rgba(229, 57, 53, 0.18);
+    --dub-notice-missing-border: rgba(229, 57, 53, 0.55);
+    --dub-notice-missing-text: #ff8a80;
+    --dub-notice-available-bg: rgba(0, 164, 220, 0.16);
+    --dub-notice-available-border: rgba(0, 164, 220, 0.45);
+    --dub-notice-available-text: #8ce0ff;
+    --dub-notice-radius: 12px;
+    --dub-notice-btn-radius: 6px;
+}
+
+.dub-notice-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: var(--dub-notice-backdrop);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: dubNoticeFadeIn 180ms ease-out;
+}
+
+.dub-notice-dialog {
+    width: 100%;
+    max-width: 560px;
+    padding: 1.75rem;
+    background: var(--dub-notice-bg);
+    color: var(--dub-notice-text);
+    border: 1px solid var(--dub-notice-border);
+    border-radius: var(--dub-notice-radius);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+    animation: dubNoticeScaleIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dub-notice-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.85rem;
+}
+
+.dub-notice-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dub-notice-accent);
+}
+
+.dub-notice-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--dub-notice-text);
+}
+
+.dub-notice-episode {
+    display: inline-block;
+    margin-bottom: 0.85rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--dub-notice-text);
+    background: var(--dub-notice-surface);
+    border: 1px solid var(--dub-notice-border);
+    border-radius: var(--dub-notice-btn-radius);
+}
+
+.dub-notice-message {
+    margin: 0 0 1.1rem;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: var(--dub-notice-muted);
+}
+
+.dub-notice-languages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.4rem;
+}
+
+.dub-notice-lang-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+
+.dub-notice-lang-chip--missing {
+    background: var(--dub-notice-missing-bg);
+    border-color: var(--dub-notice-missing-border);
+    color: var(--dub-notice-missing-text);
+}
+
+.dub-notice-lang-chip--available {
+    background: var(--dub-notice-available-bg);
+    border-color: var(--dub-notice-available-border);
+    color: var(--dub-notice-available-text);
+}
+
+.dub-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.dub-notice-btn {
+    min-height: 2.65rem;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: var(--dub-notice-btn-radius);
+    cursor: pointer;
+    transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.dub-notice-btn:hover {
+    transform: translateY(-1px);
+}
+
+.dub-notice-btn:focus-visible {
+    outline: 2px solid var(--dub-notice-accent);
+    outline-offset: 2px;
+}
+
+.dub-notice-btn-continue {
+    background: var(--dub-notice-accent);
+    color: #ffffff;
+    border: 1px solid transparent;
+}
+
+.dub-notice-btn-continue:hover {
+    background: var(--dub-notice-accent-hover);
+}
+
+.dub-notice-btn-decline {
+    background: var(--dub-notice-surface);
+    color: var(--dub-notice-text);
+    border: 1px solid var(--dub-notice-border);
+}
+
+.dub-notice-btn-decline:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+@keyframes dubNoticeFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes dubNoticeScaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .dub-notice-dialog {
+        padding: 1.25rem;
+    }
+
+    .dub-notice-actions {
+        flex-direction: column;
+    }
+
+    .dub-notice-btn {
+        width: 100%;
+    }
+}

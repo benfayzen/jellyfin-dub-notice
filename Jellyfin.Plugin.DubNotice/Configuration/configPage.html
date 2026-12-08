@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Dub Notice</title>
+</head>
+<body>
+    <div id="DubNoticeConfigPage"
+         data-role="page"
+         class="page type-interior pluginConfigurationPage"
+         data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="DubNoticeConfigForm">
+                    <div class="sectionTitleContainer flex align-items-center">
+                        <h2 class="sectionTitle">Dub Notice Settings</h2>
+                    </div>
+                    <p class="fieldDescription" style="margin-bottom: 1.5em;">
+                        Configure how Jellyfin Dub Notice detects missing audio dubs on the next episode and customizes the end-of-episode prompt.
+                    </p>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="Enabled" name="Enabled" type="checkbox" is="emby-checkbox" />
+                            <span>Enable Dub Notice</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Master switch for dub language checks and the end-of-episode overlay.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="EnableIndexHtmlInjection" name="EnableIndexHtmlInjection" type="checkbox" is="emby-checkbox" />
+                            <span>Enable Automatic Web Client Injection</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Automatically injects the Dub Notice script and stylesheet into Jellyfin Web via File Transformation (if installed) or ASP.NET middleware.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="InterceptUpNextDialog" name="InterceptUpNextDialog" type="checkbox" is="emby-checkbox" />
+                            <span>Intercept Jellyfin "Up Next" Dialog</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Automatically triggers the Dub Notice overlay and suppresses Jellyfin's native Up Next countdown when the next episode lacks the current dub.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="OnlyTriggerWhenOtherLanguagesExist" name="OnlyTriggerWhenOtherLanguagesExist" type="checkbox" is="emby-checkbox" />
+                            <span>Require Other Audio Languages on Next Episode</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Only display the notice when the next episode has at least one other recognized audio language (avoids triggering on tracks with missing language metadata).
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ShowAvailableLanguages" name="ShowAvailableLanguages" type="checkbox" is="emby-checkbox" />
+                            <span>Show Available Language Badges</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Displays language badges in the overlay showing the missing dub language and the languages available on the next episode.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="TriggerSecondsBeforeEnd">
+                            Trigger Seconds Before Episode End
+                        </label>
+                        <input id="TriggerSecondsBeforeEnd" name="TriggerSecondsBeforeEnd" type="number" min="3" max="300" step="1" is="emby-input" />
+                        <div class="fieldDescription">
+                            Number of seconds before the end of the current episode to pause playback and show the Dub Notice overlay (clamped between 3 and 300 seconds).
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="NoticeTitle">
+                            Overlay Title
+                        </label>
+                        <input id="NoticeTitle" name="NoticeTitle" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            Heading displayed at the top of the Dub Notice overlay.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="NoticeMessageTemplate">
+                            Overlay Message Template
+                        </label>
+                        <input id="NoticeMessageTemplate" name="NoticeMessageTemplate" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            Message shown to the viewer. Placeholders: <code>{seriesName}</code>, <code>{nextEpisode}</code>, <code>{currentLanguage}</code>, <code>{availableLanguages}</code>.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="ContinueButtonText">
+                            Continue Button Text
+                        </label>
+                        <input id="ContinueButtonText" name="ContinueButtonText" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            Label for the button that proceeds to play the next episode.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="DeclineButtonText">
+                            Decline Button Text
+                        </label>
+                        <input id="DeclineButtonText" name="DeclineButtonText" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            Label for the button that exits playback and returns to the series page.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="IgnoredLanguages">
+                            Ignored Language Codes
+                        </label>
+                        <input id="IgnoredLanguages" name="IgnoredLanguages" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            Comma-separated list of language codes to ignore (e.g. <code>und,zxx,mul,qaa</code>).
+                        </div>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            (function () {
+                const pluginId = 'c7a4e8d2-5b19-4f3a-9e61-2d8c7f1a4b90';
+                const page = document.querySelector('#DubNoticeConfigPage');
+                const form = document.querySelector('#DubNoticeConfigForm');
+
+                function clampSeconds(value) {
+                    const parsed = parseInt(value, 10);
+                    if (Number.isNaN(parsed)) {
+                        return 15;
+                    }
+                    return Math.min(300, Math.max(3, parsed));
+                }
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        page.querySelector('#Enabled').checked = config.Enabled !== false;
+                        page.querySelector('#EnableIndexHtmlInjection').checked = config.EnableIndexHtmlInjection !== false;
+                        page.querySelector('#InterceptUpNextDialog').checked = config.InterceptUpNextDialog !== false;
+                        page.querySelector('#OnlyTriggerWhenOtherLanguagesExist').checked = config.OnlyTriggerWhenOtherLanguagesExist !== false;
+                        page.querySelector('#ShowAvailableLanguages').checked = config.ShowAvailableLanguages !== false;
+                        page.querySelector('#TriggerSecondsBeforeEnd').value = config.TriggerSecondsBeforeEnd ?? 15;
+                        page.querySelector('#NoticeTitle').value = config.NoticeTitle ?? 'Dub Language Unavailable';
+                        page.querySelector('#NoticeMessageTemplate').value = config.NoticeMessageTemplate ?? '';
+                        page.querySelector('#ContinueButtonText').value = config.ContinueButtonText ?? 'Ja ich möchte weiter, schauen';
+                        page.querySelector('#DeclineButtonText').value = config.DeclineButtonText ?? 'Nein, danke';
+                        page.querySelector('#IgnoredLanguages').value = config.IgnoredLanguages ?? 'und,zxx,mul,qaa';
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        config.Enabled = page.querySelector('#Enabled').checked;
+                        config.EnableIndexHtmlInjection = page.querySelector('#EnableIndexHtmlInjection').checked;
+                        config.InterceptUpNextDialog = page.querySelector('#InterceptUpNextDialog').checked;
+                        config.OnlyTriggerWhenOtherLanguagesExist = page.querySelector('#OnlyTriggerWhenOtherLanguagesExist').checked;
+                        config.ShowAvailableLanguages = page.querySelector('#ShowAvailableLanguages').checked;
+                        config.TriggerSecondsBeforeEnd = clampSeconds(page.querySelector('#TriggerSecondsBeforeEnd').value);
+                        config.NoticeTitle = page.querySelector('#NoticeTitle').value.trim() || 'Dub Language Unavailable';
+                        config.NoticeMessageTemplate = page.querySelector('#NoticeMessageTemplate').value.trim();
+                        config.ContinueButtonText = page.querySelector('#ContinueButtonText').value.trim() || 'Ja ich möchte weiter, schauen';
+                        config.DeclineButtonText = page.querySelector('#DeclineButtonText').value.trim() || 'Nein, danke';
+                        config.IgnoredLanguages = page.querySelector('#IgnoredLanguages').value.trim();
+
+                        ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        });
+                    });
+
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

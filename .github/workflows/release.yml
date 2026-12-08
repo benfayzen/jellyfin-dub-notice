@@ -1,0 +1,76 @@
+name: Release Plugin
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Determine version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            RAW_VERSION="${{ github.event.release.tag_name }}"
+          else
+            RAW_VERSION="${{ github.event.inputs.version }}"
+          fi
+          CLEAN_VERSION="${RAW_VERSION#v}"
+          echo "version=${CLEAN_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore and test
+        run: |
+          dotnet restore Jellyfin.Plugin.DubNotice.sln
+          dotnet test Jellyfin.Plugin.DubNotice.sln --no-restore -c Release
+
+      - name: Publish plugin
+        run: |
+          dotnet publish Jellyfin.Plugin.DubNotice/Jellyfin.Plugin.DubNotice.csproj \
+            -c Release \
+            --no-restore \
+            -p:Version=${{ steps.meta.outputs.version }} \
+            -o ./artifacts/publish
+
+      - name: Package plugin archive
+        shell: bash
+        run: |
+          mkdir -p ./artifacts/release
+          ZIP_NAME="jellyfin-dub-notice_${{ steps.meta.outputs.version }}.zip"
+          (cd ./artifacts/publish && zip -j "../release/${ZIP_NAME}" Jellyfin.Plugin.DubNotice.dll)
+          md5sum "./artifacts/release/${ZIP_NAME}" | awk '{print $1}' > "./artifacts/release/${ZIP_NAME}.md5"
+          ls -la ./artifacts/release
+
+      - name: Upload release assets
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ./artifacts/release/*.zip
+            ./artifacts/release/*.md5
+
+      - name: Upload workflow artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jellyfin-dub-notice-${{ steps.meta.outputs.version }}
+          path: ./artifacts/release/*

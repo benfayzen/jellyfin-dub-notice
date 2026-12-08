@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Restore dependencies
+        run: dotnet restore Jellyfin.Plugin.DubNotice.sln
+
+      - name: Build solution
+        run: dotnet build Jellyfin.Plugin.DubNotice.sln --no-restore -c Release
+
+      - name: Run unit tests
+        run: dotnet test Jellyfin.Plugin.DubNotice.sln --no-build -c Release --verbosity normal
+
+      - name: Check client JavaScript syntax
+        run: node --check Jellyfin.Plugin.DubNotice/Web/dub-notice.js

@@ -1,0 +1,74 @@
+/*
+ * Jellyfin Dub Notice - ElegantFin Theme Custom CSS
+ * Paste this snippet into: Jellyfin Dashboard -> General -> Branding -> Custom CSS
+ * (place it below your ElegantFin @import rule).
+ */
+
+.dub-notice-backdrop {
+    background: rgba(8, 10, 16, 0.72) !important;
+    backdrop-filter: blur(var(--ef12-surfaceBlur, var(--blurDefault, 18px))) !important;
+    -webkit-backdrop-filter: blur(var(--ef12-surfaceBlur, var(--blurDefault, 18px))) !important;
+}
+
+.dub-notice-dialog {
+    background: rgba(20, 22, 30, 0.88) !important;
+    backdrop-filter: blur(var(--ef12-surfaceBlur, var(--blurDefault, 22px))) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(var(--ef12-surfaceBlur, var(--blurDefault, 22px))) saturate(140%) !important;
+    border: var(--borderWidth, 0.06em) solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: var(--largerRadius, 1.25em) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+    padding: 2rem !important;
+}
+
+.dub-notice-eyebrow {
+    color: var(--accentColor, hsl(243, 75%, 68%)) !important;
+}
+
+.dub-notice-episode {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: var(--borderWidth, 0.06em) solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: var(--smallRadius, 0.5em) !important;
+}
+
+.dub-notice-lang-chip {
+    border-radius: var(--smallRadius, 0.5em) !important;
+}
+
+.dub-notice-lang-chip--available {
+    background: rgba(100, 110, 255, 0.16) !important;
+    border-color: var(--accentColor, hsl(243, 75%, 62%)) !important;
+    color: #d7daff !important;
+}
+
+.dub-notice-btn {
+    border-radius: var(--smallRadius, 0.5em) !important;
+}
+
+.dub-notice-btn:focus-visible {
+    outline: var(--borderWidthDouble, 0.12em) solid var(--highlightOutlineColor, var(--accentColor, hsl(243, 75%, 62%))) !important;
+    outline-offset: 2px !important;
+}
+
+.dub-notice-btn-continue {
+    background: var(--btnSubmitColor, var(--accentColor, hsl(243, 75%, 62%))) !important;
+    border: var(--borderWidth, 0.06em) solid var(--btnSubmitBorderColor, transparent) !important;
+    color: #ffffff !important;
+}
+
+.dub-notice-btn-continue:hover {
+    background: var(--btnSubmitHoverColor, var(--accentHoverColor, hsl(243, 80%, 68%))) !important;
+}
+
+.dub-notice-btn-decline {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: var(--borderWidth, 0.06em) solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.dub-notice-btn-decline:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.layout-tv .dub-notice-dialog {
+    max-width: 640px !important;
+    border-radius: var(--largeRadius, 1em) !important;
+}

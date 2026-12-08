@@ -1,0 +1,28 @@
+# Build artifacts
+bin/
+obj/
+artifacts/
+out/
+publish/
+
+# IDE and user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+
+# Packages and archives
+*.nupkg
+*.snupkg
+*.zip
+*.md5
+*.sha256
+
+# Test results
+TestResults/
+coverage/
