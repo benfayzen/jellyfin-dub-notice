@@ -1,6 +1,6 @@
 # Jellyfin Dub Notice
 
-A Jellyfin 10.10+ (.NET 8) plugin that brings a **Crunchyroll-style Dub Notice** to Jellyfin Web.
+A Jellyfin 12.x (.NET 10) plugin that brings a **Crunchyroll-style Dub Notice** to Jellyfin Web.
 
 When watching a TV or Anime episode in a specific audio dub language (e.g. German, English, French), the plugin checks the next episode in the series. If the next episode **does not** include the currently playing audio dub language (and has other audio languages available), playback pauses near the end of the episode and displays an overlay asking whether you want to continue watching.
 
@@ -25,8 +25,8 @@ When watching a TV or Anime episode in a specific audio dub language (e.g. Germa
 
 ## Requirements
 
-- **Jellyfin Server**: `10.10.x` or newer
-- **.NET Runtime**: `.NET 8.0` (bundled with Jellyfin 10.10+)
+- **Jellyfin Server**: `12.4.0` or newer (Jellyfin 12.x)
+- **.NET Runtime**: `.NET 10.0` (bundled with Jellyfin 12.x)
 
 ---
 

@@ -51,7 +51,21 @@
         if (api && typeof api.accessToken === 'function') {
             const token = api.accessToken();
             if (token) {
-                headers['X-Emby-Token'] = token;
+                const parts = [];
+                if (typeof api.appName === 'function' && api.appName()) {
+                    parts.push(`Client="${encodeURIComponent(api.appName())}"`);
+                }
+                if (typeof api.deviceName === 'function' && api.deviceName()) {
+                    parts.push(`Device="${encodeURIComponent(api.deviceName())}"`);
+                }
+                if (typeof api.deviceId === 'function' && api.deviceId()) {
+                    parts.push(`DeviceId="${encodeURIComponent(api.deviceId())}"`);
+                }
+                if (typeof api.appVersion === 'function' && api.appVersion()) {
+                    parts.push(`Version="${encodeURIComponent(api.appVersion())}"`);
+                }
+                parts.push(`Token="${encodeURIComponent(token)}"`);
+                headers['Authorization'] = `MediaBrowser ${parts.join(', ')}`;
             }
         }
         return headers;
@@ -338,7 +352,7 @@
     function isUpNextDialogVisible() {
         const containers = document.querySelectorAll('.upNextContainer, .upNextDialog');
         for (const el of containers) {
-            if (!el.classList.contains('hide') && el.offsetParent !== null) {
+            if (!el.classList.contains('hide') && !el.classList.contains('upNextDialog-hidden') && el.offsetParent !== null) {
                 return true;
             }
         }
@@ -356,8 +370,7 @@
         });
 
         document.querySelectorAll('.upNextContainer').forEach(container => {
-            container.classList.add('hide');
-            container.style.display = 'none';
+            container.classList.add('hide', 'upNextDialog-hidden');
         });
     }
 
@@ -628,7 +641,7 @@
             if (window.Dashboard && typeof window.Dashboard.navigate === 'function') {
                 window.Dashboard.navigate(target);
             } else {
-                window.location.hash = `#!/${target}`;
+                window.location.hash = `#/${target}`;
             }
         };
 

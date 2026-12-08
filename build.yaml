@@ -2,8 +2,8 @@
 name: "Dub Notice"
 guid: "c7a4e8d2-5b19-4f3a-9e61-2d8c7f1a4b90"
 version: "1.0.0.0"
-targetAbi: "10.10.0.0"
-framework: "net8.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
 owner: "benfayzen"
 overview: "Displays a Crunchyroll-style notice before auto-advancing when the next episode lacks the current audio dub language."
 description: >
@@ -15,4 +15,4 @@ category: "General"
 artifacts:
   - "Jellyfin.Plugin.DubNotice.dll"
 changelog: |-
-  - Initial release for Jellyfin 10.10+ (.NET 8).
+  - Migrated to Jellyfin 12.x (12.4.0) and .NET 10.
